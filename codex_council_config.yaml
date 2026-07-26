@@ -1,0 +1,210 @@
+# ============================================================
+# CODEX COUNCIL — Configuration File
+# ============================================================
+# Instructions:
+#   - Fill in your API keys (add as many as you want per provider)
+#   - Set enabled: true for teams you want to use
+#   - Leave a model blank ("") to skip that role
+#   - Leave a team as enabled: false to skip it entirely
+# ============================================================
+
+# ── API KEYS (unlimited per provider) ─────────────────────────────────────────
+api_keys:
+  gemini:
+    - ""          # add your Gemini API key here
+  groq:
+    - ""          # add your Groq API key here
+  mistral:
+    - ""          # add your Mistral API key here
+  deepseek:
+    - ""          # add your DeepSeek API key here
+  openrouter:
+    - ""          # add your OpenRouter API key here
+  cerebras:
+    - ""          # add your Cerebras API key here
+  fireworks:
+    - ""          # add your Fireworks API key here
+  nvidia_nim:
+    - ""          # add your NVIDIA NIM API key here
+  zai:
+    - ""          # add your ZAI API key here
+# ── AVAILABLE MODEL REGISTRY ──────────────────────────────────────────────────
+# These are the models you can assign to any role below.
+# context_window is used for retrieval budgeting.
+# Add new models here before assigning them to roles.
+available_models:
+  ollama:
+    - name: qwen2.5:7b
+      context_window: 32000
+    - name: qwen3:8b
+      context_window: 32000
+    - name: deepseek-coder:6.7b
+      context_window: 16000
+    - name: deepseek-r1:7b
+      context_window: 32000
+    - name: phi4-mini
+      context_window: 16000
+    - name: gemma3:12b
+      context_window: 32000
+    - name: mistral:7b
+      context_window: 32000
+    - name: llama3.2:3b
+      context_window: 8000
+    - name: llama3.1:8b
+      context_window: 32000
+    - name: nomic-embed-text
+      context_window: 8192
+
+  gemini:
+    - name: gemini-2.0-flash
+      context_window: 1000000
+    - name: gemini-1.5-pro
+      context_window: 2000000
+    - name: gemini-2.5-pro
+      context_window: 2000000
+
+  groq:
+    - name: llama-3.3-70b-versatile
+      context_window: 128000
+    - name: llama-3.1-8b-instant
+      context_window: 128000
+    - name: mixtral-8x7b-32768
+      context_window: 32768
+    - name: gemma2-9b-it
+      context_window: 8192
+
+  mistral:
+    - name: mistral-large-latest
+      context_window: 128000
+    - name: mistral-small-latest
+      context_window: 32000
+    - name: codestral-latest
+      context_window: 32000
+
+  deepseek:
+    - name: deepseek-chat
+      context_window: 64000
+    - name: deepseek-coder
+      context_window: 64000
+    - name: deepseek-r1
+      context_window: 64000
+
+  openrouter:
+    - name: meta-llama/llama-3.3-70b-instruct
+      context_window: 128000
+    - name: qwen/qwen-2.5-72b-instruct
+      context_window: 128000
+    - name: google/gemini-2.0-flash-exp
+      context_window: 1000000
+
+  cerebras:
+    # llama3.1-8b listed FIRST deliberately: PROVIDER_FALLBACK in
+    # phase3_teams.py always picks index [0] of this list for automatic
+    # fallback. llama-3.3-70b returned a confirmed 404
+    # ("does not exist or you do not have access to it") from the real API
+    # on this account, despite being listed in Cerebras' official docs --
+    # likely tier/access gating on that specific model. llama3.1-8b is
+    # confirmed available across every source checked, no conflicting
+    # reports. Weaker model, but this is an emergency fallback path
+    # (triggered only when groq rate-limits), so reliability beats quality
+    # here. Move llama-3.3-70b back to [0] only after confirming your own
+    # Cerebras account key actually has access to it
+    # (curl https://api.cerebras.ai/v1/models -H "Authorization: Bearer <key>").
+    - name: llama3.1-8b
+      context_window: 8192
+    - name: llama-3.3-70b
+      context_window: 128000
+
+  fireworks:
+    - name: accounts/fireworks/models/llama-v3p3-70b-instruct
+      context_window: 128000
+    - name: accounts/fireworks/models/deepseek-coder-v2-lite-instruct
+      context_window: 32000
+  zai:
+    - name: glm-4.7-flash
+      context_window: 128000
+
+# ── ORCHESTRATION AGENTS (always run) ─────────────────────────────────────────
+planner:
+  model: qwen2.5:7b             # local, sequential, fast
+
+mediator:
+  model: gemini-2.0-flash       # large context, handles all evidence packages
+
+answer_writer:
+  model: mistral-large-latest   # produces final markdown report
+
+state_compressor:
+  model: qwen2.5:7b             # separate from answer writer, local + cheap
+
+# ── SPECIALIST TEAMS ──────────────────────────────────────────────────────────
+# enabled: false  → team completely skipped
+# enabled: true   → team runs
+# verifier: ""    → skip verifier step for this team (G→C only)
+# All models must exist in available_models above
+
+security:
+  enabled: true
+  generator: deepseek-coder:6.7b      # ollama — code-focused
+  critic: llama-3.3-70b-versatile     # groq — strong reasoning
+  verifier: mistral-large-latest          # gemini — large context for verification
+
+architect:
+  enabled: true
+  generator: gemini-2.0-flash         # gemini — structural reasoning
+  critic: mistral-large-latest        # mistral — architectural critique
+  verifier: glm-4.7-flash                # ollama — local verification
+
+optimizer:
+  enabled: true
+  generator: deepseek-r1              # deepseek — step-by-step reasoning
+  critic: llama-3.3-70b-versatile     # groq
+  verifier: phi4-mini                # ollama
+
+bug_hunter:
+  enabled: true
+  generator: deepseek-coder:6.7b      # ollama — code-focused
+  critic: llama-3.3-70b-versatile     # groq
+  verifier:                           # blank = no verifier for this team
+
+generalist:
+  enabled: true                      # enable for advisory/forward-looking questions
+  generator: qwen3:8b                 # ollama
+  critic: llama-3.3-70b-versatile     # groq
+  verifier: ""                        # no verifier
+
+time_complexity:
+  enabled: true
+  generator: deepseek-coder:6.7b
+  critic: llama-3.3-70b-versatile
+  verifier:
+# ── RUNTIME SETTINGS ──────────────────────────────────────────────────────────
+retrieval:
+  embedding_model: nomic-embed-text   # must be in ollama available_models
+  top_k: 15                           # chunks retrieved per query
+  confidence_threshold: 0.45          # per-query, not global
+  context_budget_ratio: 0.60          # use 60% of generator model's context window
+
+debate:
+  max_rounds: 2
+  delta_metric: cosine_similarity     # how to measure improvement between rounds
+  delta_threshold: 0.92               # stop early if similarity > this (round added nothing)
+
+api:
+  max_concurrent_per_provider: 2      # max simultaneous calls per API provider
+
+output:
+  stream_to_terminal: true
+  stream_strategy: buffer_parallel_stream_sequential
+  save_markdown: true
+  save_json: true
+  output_dir: ./codex_output
+  debug_mode: false                   # true = save raw prompts + tool outputs
+
+tools:
+  linter_on_index: true               # run ruff + bandit during Phase 0
+  sandbox_executor: false             # DANGEROUS — enable only in Docker
+  static_analysis_only: true          # document AST limitation in every report
+
+continuation:
+  max_history_entries: 5              # older entries compressed automatically

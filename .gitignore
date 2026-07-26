@@ -1,0 +1,19 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Runtime output — reports, session state, debug captures
+codex_output/
+
+# Test/debug scratch files created during development
+test_*.py
+1.py
+
+# OS
+.DS_Store
+Thumbs.db
