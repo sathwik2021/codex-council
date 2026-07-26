@@ -6,6 +6,47 @@ Built on a mix of local models (via Ollama) and API models (Groq, Gemini, Mistra
 
 ---
 
+## Setup
+
+### 1. Clone and install Python dependencies
+```bash
+git clone https://github.com/sathwik2021/codex-council.git
+cd codex-council
+python -m venv venv
+venv\Scripts\activate        # Windows
+# source venv/bin/activate   # macOS/Linux
+pip install -r requirements.txt
+```
+
+### 2. Install Ollama and pull the required local models
+Install [Ollama](https://ollama.com) first, then pull each model used by the pipeline:
+```bash
+ollama pull qwen2.5:7b
+ollama pull deepseek-coder:6.7b
+ollama pull qwen3:8b
+ollama pull phi4-mini
+ollama pull nomic-embed-text
+```
+Make sure `ollama serve` is running before you run the pipeline.
+
+### 3. Add your API keys
+Open `codex_council_config.yaml` and fill in keys for whichever providers you want to use, under `api_keys:`. You can add multiple keys per provider — the pipeline rotates through them automatically.
+
+**Note:** every specialist team is `enabled: true` by default in the committed config. If you don't have keys for a given team's assigned API provider, that team will fall back to another provider (if configured) or fail gracefully for that team only — the rest of the pipeline still completes. To avoid needing every provider's keys at once, either fund the providers currently assigned in the config, or edit `codex_council_config.yaml` to reassign teams to providers you do have keys for, or set unused teams to `enabled: false`.
+
+### 4. Run it
+```bash
+python phases/phase5_synthesizer.py "<project_path>" "<your question>"
+```
+Quote the project path if it contains spaces. Example:
+```bash
+python phases/phase5_synthesizer.py "C:\Users\you\my-project" "review the auth flow for security issues"
+```
+
+Reports and session data are saved to `./codex_output/` (created automatically on first run).
+
+---
+
 ## How it works
 
 ```
@@ -18,12 +59,6 @@ Phase 3.5: Cross-Team Discussion — teams react to each other's findings
 Phase 4: Mediator      — detect and resolve conflicts between teams
 Phase 5: Answer Writer + State Compressor — final markdown report
 ```
-
-Run it:
-```bash
-python phases/phase5_synthesizer.py "<project_path>" "<your question>"
-```
-Quote the project path if it contains spaces.
 
 ---
 
@@ -73,12 +108,12 @@ This project went through an extended, evidence-driven debugging process. Notabl
 
 ---
 
-## Configuration
+## Configuration reference
 
-All models, API keys, and team settings live in `codex_council_config.yaml`. See inline comments in that file for the full schema.
+All models, API keys, and team settings live in `codex_council_config.yaml`. Key sections:
+- `api_keys` — one list per provider, add as many keys as you want
+- `available_models` — model registry per provider, add new models here before assigning them to roles
+- `security` / `architect` / `optimizer` / `bug_hunter` / `generalist` / `time_complexity` — per-team `enabled` flag and `generator`/`critic`/`verifier` model assignments
+- `retrieval`, `debate`, `output`, `tools` — runtime tuning (chunk retrieval count, debate rounds, output paths, linter integration)
 
-## Requirements
-
-- Python 3.x with the dependencies in this repo
-- [Ollama](https://ollama.com) running locally with the required models pulled
-- API keys for whichever providers you enable (all optional except at least one working generator/critic/verifier per active team)
+See inline comments in the file for the full schema.
